@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fra Norges åkre til Silicon Valley - Aggrator</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Nature-inspired palette */
+            --forest-deep: #1a4d2e;
+            --forest-mid: #2d6a4f;
+            --forest-light: #40916c;
+            --leaf-bright: #52b788;
+            --leaf-glow: #74c69d;
+            --meadow: #95d5b2;
+            --earth-dark: #5c4033;
+            --earth-warm: #8b5a2b;
+            --wheat-gold: #daa520;
+            --amber: #f4a261;
+            --sunset-coral: #e76f51;
+            --sky-blue: #219ebc;
+            --water-teal: #0077b6;
+            --cream: #fefae0;
+            --parchment: #faedcd;
+            --moss: #a7c957;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: var(--cream);
+            color: var(--forest-deep);
+            overflow: hidden;
+        }
+
+        /* Organic header with leaf pattern */
+        .header {
+            position: relative;
+            background: linear-gradient(135deg, var(--forest-deep) 0%, var(--forest-mid) 50%, var(--forest-light) 100%);
+            padding: 28px 40px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 5 Q35 15 30 25 Q25 15 30 5' fill='%2352b78815'/%3E%3Cpath d='M10 35 Q15 45 10 55 Q5 45 10 35' fill='%2352b78810'/%3E%3Cpath d='M50 30 Q55 40 50 50 Q45 40 50 30' fill='%2352b78812'/%3E%3C/svg%3E");
+            opacity: 0.5;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: var(--cream);
+            border-radius: 100% 100% 0 0;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: var(--cream);
+            text-shadow: 0 2px 20px rgba(0,0,0,0.2);
+            letter-spacing: -0.5px;
+        }
+
+        .header h1 span {
+            background: linear-gradient(90deg, var(--wheat-gold), var(--amber));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: var(--meadow);
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 110px);
+        }
+
+        /* Organic sidebar with leaf decorations */
+        .sidebar {
+            width: 340px;
+            background: linear-gradient(180deg, var(--cream) 0%, var(--parchment) 100%);
+            padding: 30px 24px;
+            overflow-y: auto;
+            position: relative;
+            border-right: 3px solid var(--leaf-glow);
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='80' cy='20' r='30' fill='%2395d5b208'/%3E%3Ccircle cx='20' cy='80' r='40' fill='%2374c69d05'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        .sidebar-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Stats cards with organic feel */
+        .stats {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 28px;
+            box-shadow:
+                0 4px 20px rgba(45, 106, 79, 0.1),
+                0 1px 3px rgba(45, 106, 79, 0.08);
+            border: 2px solid var(--meadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stats::before {
+            content: '🌱';
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 60px;
+            opacity: 0.1;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px dashed var(--meadow);
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .stat-label {
+            color: var(--forest-mid);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .stat-value {
+            color: var(--forest-deep);
+            font-weight: 700;
+            font-size: 1.1rem;
+            background: linear-gradient(135deg, var(--leaf-bright), var(--forest-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Filter section */
+        .filter-section {
+            margin-bottom: 28px;
+        }
+
+        .filter-section h3 {
+            color: var(--forest-deep);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-section h3::before {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--leaf-bright), var(--wheat-gold));
+            border-radius: 2px;
+        }
+
+        .filter-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 14px 18px;
+            margin-bottom: 10px;
+            background: white;
+            border: 2px solid var(--meadow);
+            border-radius: 14px;
+            color: var(--forest-mid);
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: 'Montserrat', sans-serif;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .filter-btn::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--leaf-bright);
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            background: var(--parchment);
+            border-color: var(--leaf-bright);
+            transform: translateX(4px);
+        }
+
+        .filter-btn:hover::before {
+            transform: scaleY(1);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, var(--forest-deep), var(--forest-mid));
+            border-color: var(--forest-deep);
+            color: white;
+            box-shadow: 0 4px 15px rgba(26, 77, 46, 0.3);
+        }
+
+        .filter-btn.active::before {
+            background: var(--wheat-gold);
+            transform: scaleY(1);
+        }
+
+        .filter-icon {
+            font-size: 1.2rem;
+        }
+
+        /* Legend with organic styling */
+        .legend {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px solid var(--meadow);
+            box-shadow: 0 4px 20px rgba(45, 106, 79, 0.1);
+        }
+
+        .legend h4 {
+            color: var(--forest-deep);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+            color: var(--forest-mid);
+            font-weight: 500;
+        }
+
+        .legend-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .legend-marker {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            margin-right: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+            border: 3px solid white;
+        }
+
+        /* Map container */
+        #map {
+            flex: 1;
+            background: var(--cream);
+            border-radius: 0;
+        }
+
+        /* Custom popup styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(26, 77, 46, 0.2);
+            border: 2px solid var(--leaf-glow);
+            overflow: hidden;
+        }
+
+        .leaflet-popup-tip {
+            background: white;
+            border: 2px solid var(--leaf-glow);
+            border-top: none;
+            border-left: none;
+        }
+
+        .company-popup {
+            min-width: 280px;
+            padding: 8px;
+        }
+
+        .company-popup h3 {
+            color: var(--forest-deep);
+            margin-bottom: 10px;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .company-popup .category {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .company-popup .description {
+            color: var(--forest-mid);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .company-popup .location {
+            color: var(--earth-warm);
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .company-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 12px;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, var(--forest-deep), var(--forest-mid));
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .company-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(26, 77, 46, 0.3);
+        }
+
+        /* Animated decorative elements */
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: 0 0 0 0 rgba(82, 183, 136, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(82, 183, 136, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(82, 183, 136, 0); }
+        }
+
+        @keyframes dash {
+            to { stroke-dashoffset: -30; }
+        }
+
+        /* Custom scrollbar */
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: var(--parchment);
+            border-radius: 4px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: var(--leaf-glow);
+            border-radius: 4px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: var(--forest-light);
+        }
+
+        /* Leaflet overrides for nature theme */
+        .leaflet-control-zoom {
+            border: none !important;
+            box-shadow: 0 4px 15px rgba(26, 77, 46, 0.2) !important;
+            border-radius: 12px !important;
+            overflow: hidden;
+        }
+
+        .leaflet-control-zoom a {
+            background: white !important;
+            color: var(--forest-deep) !important;
+            border: none !important;
+            width: 36px !important;
+            height: 36px !important;
+            line-height: 36px !important;
+            font-weight: 700 !important;
+        }
+
+        .leaflet-control-zoom a:hover {
+            background: var(--leaf-glow) !important;
+            color: white !important;
+        }
+
+        .leaflet-control-attribution {
+            background: rgba(255,255,255,0.9) !important;
+            border-radius: 8px 0 0 0;
+            padding: 4px 10px !important;
+            font-size: 10px;
+            color: var(--forest-mid) !important;
+        }
+
+        /* Decorative corner leaves */
+        .corner-decoration {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.15;
+        }
+
+        .corner-decoration.top-left {
+            top: 100px;
+            left: 340px;
+            font-size: 80px;
+            transform: rotate(-45deg);
+        }
+
+        .corner-decoration.bottom-right {
+            bottom: 20px;
+            right: 20px;
+            font-size: 60px;
+            transform: rotate(45deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <h1>Fra Norges åkre til <span>Silicon Valley</span></h1>
+            <p>Aggrator-selskapenes globale fotavtrykk — fra Ås til verden</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-content">
+                <div class="stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Opprinnelse</span>
+                        <span class="stat-value">Ås, Norge 🇳🇴</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Selskaper</span>
+                        <span class="stat-value" id="company-count">25+</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Land med tilstedeværelse</span>
+                        <span class="stat-value" id="country-count">5</span>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3>Filtrer etter kategori</h3>
+                    <button class="filter-btn active" data-filter="all">
+                        <span class="filter-icon">🌍</span>
+                        <span>Alle selskaper</span>
+                    </button>
+                    <button class="filter-btn" data-filter="robotics">
+                        <span class="filter-icon">🤖</span>
+                        <span>Robotikk & AI</span>
+                    </button>
+                    <button class="filter-btn" data-filter="agritech">
+                        <span class="filter-icon">🌾</span>
+                        <span>AgriTech & Mat</span>
+                    </button>
+                    <button class="filter-btn" data-filter="cleantech">
+                        <span class="filter-icon">♻️</span>
+                        <span>CleanTech & Miljø</span>
+                    </button>
+                    <button class="filter-btn" data-filter="aquaculture">
+                        <span class="filter-icon">🐟</span>
+                        <span>Havbruk</span>
+                    </button>
+                </div>
+
+                <div class="legend">
+                    <h4>Forklaring</h4>
+                    <div class="legend-item">
+                        <div class="legend-marker" style="background: linear-gradient(135deg, #e76f51, #f4a261);">🏠</div>
+                        <span>Ås — Opprinnelse (Aggrator)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker" style="background: linear-gradient(135deg, #7c3aed, #a78bfa);">🤖</div>
+                        <span>Robotikk & AI</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker" style="background: linear-gradient(135deg, #059669, #34d399);">🌱</div>
+                        <span>AgriTech & Mat</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker" style="background: linear-gradient(135deg, #0891b2, #22d3ee);">💨</div>
+                        <span>CleanTech & Miljø</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker" style="background: linear-gradient(135deg, #0077b6, #48cae4);">🌊</div>
+                        <span>Havbruk</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <div class="corner-decoration top-left">🌿</div>
+    <div class="corner-decoration bottom-right">🍃</div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Ås coordinates (origin)
+        const AAS_COORDS = [59.6669, 10.7852];
+
+        // Vibrant nature-inspired category colors
+        const categoryColors = {
+            robotics: { primary: '#7c3aed', secondary: '#a78bfa', emoji: '🤖' },
+            agritech: { primary: '#059669', secondary: '#34d399', emoji: '🌱' },
+            cleantech: { primary: '#0891b2', secondary: '#22d3ee', emoji: '💨' },
+            aquaculture: { primary: '#0077b6', secondary: '#48cae4', emoji: '🌊' }
+        };
+
+        const categoryBadgeColors = {
+            robotics: { bg: '#ede9fe', text: '#5b21b6' },
+            agritech: { bg: '#d1fae5', text: '#065f46' },
+            cleantech: { bg: '#cffafe', text: '#155e75' },
+            aquaculture: { bg: '#e0f2fe', text: '#075985' }
+        };
+
+        // Company data
+        const companies = [
+            {
+                name: "1X Technologies",
+                description: "Utvikler menneskelignende roboter for hjemmet. NEO-roboten er designet for daglig bruk i private hjem.",
+                category: "robotics",
+                locations: [
+                    { city: "Palo Alto, California", coords: [37.4419, -122.1430], type: "HQ" },
+                    { city: "Moss, Norge", coords: [59.4340, 10.6590], type: "Manufacturing" }
+                ],
+                website: "https://1x.tech",
+                highlight: true
+            },
+            {
+                name: "Saga Robotics",
+                description: "Autonom jordbruksrobot Thorvald — reduserer plantsykdommer og fremmer bærekraftig matproduksjon med 60-90% reduksjon i pesticidbruk.",
+                category: "robotics",
+                locations: [
+                    { city: "Ski, Norge", coords: [59.7196, 10.8371], type: "HQ" },
+                    { city: "Lincoln, UK", coords: [53.2307, -0.5406], type: "R&D" },
+                    { city: "Kent, UK", coords: [51.2787, 0.5217], type: "Office" }
+                ],
+                website: "https://sagarobotics.com"
+            },
+            {
+                name: "N2 Applied",
+                description: "Plasma-teknologi som omdanner husdyrgjødsel til høyverdig gjødsel med luft og elektrisitet. Opererer på tre kontinenter.",
+                category: "cleantech",
+                locations: [
+                    { city: "Asker, Norge", coords: [59.8333, 10.4392], type: "HQ" },
+                    { city: "Wageningen, Nederland", coords: [51.9692, 5.6654], type: "Office" },
+                    { city: "York, UK", coords: [53.9591, -1.0815], type: "Office" }
+                ],
+                website: "https://n2applied.com"
+            },
+            {
+                name: "Kilter",
+                description: "AI-drevet autonom lukemaskin for bærekraftig ugrasbekjempelse uten kjemikalier.",
+                category: "agritech",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "Fieldmind",
+                description: "AI-basert dataanalyse for landbruksrådgivning. Hjelper bønder ta bedre beslutninger basert på data.",
+                category: "agritech",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "Groa",
+                description: "Bakteriebasert jordforbedringsmiddel laget av matavfall. Sirkulær økonomi for landbruket.",
+                category: "agritech",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "Railway Robotics",
+                description: "Railship — roboter for inspeksjon og vedlikehold av jernbanespor. 80% mer effektiv jernbaneinspeksjon.",
+                category: "robotics",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "Angenovo",
+                description: "Rask infeksjonstesting for oppdrettsfisk. Bedre helse i norsk havbruk.",
+                category: "aquaculture",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "Oceanpulse",
+                description: "Testkit for bakterieflora på oppdrettsanlegg. Real-time helsemonitorering av fisk.",
+                category: "aquaculture",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "Huma Energy",
+                description: "Storskala industriell energilagring. Muliggjør grønn omstilling med fleksibel energilagring.",
+                category: "cleantech",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "Glasir",
+                description: "Bygningskjøling via termisk strålings-refleksjon. Energieffektiv klimakontroll.",
+                category: "cleantech",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "IC Technology",
+                description: "CO₂ transport og håndtering for karbonfangst. Kritisk infrastruktur for nullutslipp.",
+                category: "cleantech",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "BioXtraction",
+                description: "Utvikling av helsefremmende fiskefôr. Bærekraftig oppdrett med bedre fiskehelse.",
+                category: "aquaculture",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            },
+            {
+                name: "JOR Farms",
+                description: "Industriell innendørs produksjon av bær og grønnsaker. Vertikal farming i Norge.",
+                category: "agritech",
+                locations: [{ city: "Ås, Norge", coords: [59.6669, 10.7852], type: "HQ" }]
+            }
+        ];
+
+        // Initialize map with nature-themed tiles
+        const map = L.map('map', {
+            center: [45, 0],
+            zoom: 3,
+            minZoom: 2,
+            maxBounds: [[-85, -180], [85, 180]],
+            zoomControl: true
+        });
+
+        // CartoDB Positron - clean, light map style (no API key required)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        let markers = [];
+        let connectionLines = [];
+
+        // Create organic leaf-shaped marker
+        function createMarker(category, isOrigin = false, isHighlight = false) {
+            const colors = isOrigin
+                ? { primary: '#e76f51', secondary: '#f4a261' }
+                : categoryColors[category];
+
+            const size = isOrigin ? 32 : (isHighlight ? 26 : 20);
+            const emoji = isOrigin ? '🏠' : categoryColors[category].emoji;
+
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `
+                    <div style="
+                        width: ${size}px;
+                        height: ${size}px;
+                        background: linear-gradient(135deg, ${colors.primary}, ${colors.secondary});
+                        border-radius: 50% 50% 50% 0;
+                        transform: rotate(-45deg);
+                        border: 3px solid white;
+                        box-shadow: 0 4px 15px ${colors.primary}50;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        ${isOrigin ? 'animation: pulse-green 2s infinite;' : ''}
+                    ">
+                        <span style="transform: rotate(45deg); font-size: ${size * 0.45}px;">${emoji}</span>
+                    </div>
+                `,
+                iconSize: [size, size],
+                iconAnchor: [size/2, size]
+            });
+        }
+
+        // Create flowing curved connection lines
+        function createFlowingLine(start, end, category) {
+            const colors = categoryColors[category];
+            const points = [];
+            const midLat = (start[0] + end[0]) / 2;
+            const midLng = (start[1] + end[1]) / 2;
+
+            // Calculate curve offset based on distance
+            const distance = Math.sqrt(Math.pow(end[0] - start[0], 2) + Math.pow(end[1] - start[1], 2));
+            const curveHeight = Math.min(distance * 0.3, 15);
+
+            for (let i = 0; i <= 50; i++) {
+                const t = i / 50;
+                const lat = start[0] + (end[0] - start[0]) * t + Math.sin(Math.PI * t) * curveHeight;
+                const lng = start[1] + (end[1] - start[1]) * t;
+                points.push([lat, lng]);
+            }
+
+            return L.polyline(points, {
+                color: colors.primary,
+                weight: 3,
+                opacity: 0.7,
+                dashArray: '8, 12',
+                lineCap: 'round',
+                lineJoin: 'round'
+            });
+        }
+
+        // Add origin marker
+        const originMarker = L.marker(AAS_COORDS, {
+            icon: createMarker(null, true)
+        }).addTo(map);
+
+        originMarker.bindPopup(`
+            <div class="company-popup">
+                <h3>Aggrator — Ås</h3>
+                <span class="category" style="background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e;">INKUBATOR</span>
+                <p class="description">Norges ledende veksthus for AgriTech, FoodTech og CleanTech. Lokalisert ved NMBU — Norges miljø- og biovitenskapelige universitet.</p>
+                <p class="location">📍 Ås, Viken, Norge</p>
+                <a href="https://aggrator.com" target="_blank" class="company-link">Besøk Aggrator <span>→</span></a>
+            </div>
+        `);
+
+        function getCategoryName(category) {
+            return {
+                robotics: 'Robotikk & AI',
+                agritech: 'AgriTech & Mat',
+                cleantech: 'CleanTech & Miljø',
+                aquaculture: 'Havbruk'
+            }[category] || category;
+        }
+
+        function addCompanies(filter = 'all') {
+            // Clear existing
+            markers.forEach(m => map.removeLayer(m));
+            connectionLines.forEach(l => map.removeLayer(l));
+            markers = [];
+            connectionLines = [];
+
+            const filtered = filter === 'all'
+                ? companies
+                : companies.filter(c => c.category === filter);
+
+            filtered.forEach(company => {
+                const badgeColors = categoryBadgeColors[company.category];
+
+                company.locations.forEach(loc => {
+                    const isAtOrigin = loc.coords[0] === AAS_COORDS[0] && loc.coords[1] === AAS_COORDS[1];
+
+                    if (!isAtOrigin) {
+                        const line = createFlowingLine(AAS_COORDS, loc.coords, company.category);
+                        line.addTo(map);
+                        connectionLines.push(line);
+                    }
+
+                    const marker = L.marker(loc.coords, {
+                        icon: createMarker(company.category, false, company.highlight)
+                    }).addTo(map);
+
+                    marker.bindPopup(`
+                        <div class="company-popup">
+                            <h3>${company.name}</h3>
+                            <span class="category" style="background: ${badgeColors.bg}; color: ${badgeColors.text};">${getCategoryName(company.category).toUpperCase()}</span>
+                            <p class="description">${company.description}</p>
+                            <p class="location">📍 ${loc.city}${loc.type ? ` (${loc.type})` : ''}</p>
+                            ${company.website ? `<a href="${company.website}" target="_blank" class="company-link">Besøk nettside <span>→</span></a>` : ''}
+                        </div>
+                    `);
+
+                    markers.push(marker);
+                });
+            });
+
+            document.getElementById('company-count').textContent = filtered.length;
+        }
+
+        // Initialize
+        addCompanies();
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                addCompanies(btn.dataset.filter);
+            });
+        });
+
+        // Animate connection lines
+        let animationOffset = 0;
+        function animateConnections() {
+            animationOffset = (animationOffset + 0.5) % 40;
+            connectionLines.forEach((line, i) => {
+                line.setStyle({ dashOffset: -(animationOffset + i * 5) });
+            });
+            requestAnimationFrame(animateConnections);
+        }
+        animateConnections();
+
+        // Add keyframes for pulse animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse-green {
+                0% { box-shadow: 0 4px 15px rgba(231, 111, 81, 0.5), 0 0 0 0 rgba(231, 111, 81, 0.7); }
+                70% { box-shadow: 0 4px 15px rgba(231, 111, 81, 0.5), 0 0 0 15px rgba(231, 111, 81, 0); }
+                100% { box-shadow: 0 4px 15px rgba(231, 111, 81, 0.5), 0 0 0 0 rgba(231, 111, 81, 0); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Smooth intro animation
+        setTimeout(() => {
+            map.flyTo([37.4419, -122.1430], 4, { duration: 2.5 });
+            setTimeout(() => {
+                map.flyTo([52, 5], 4, { duration: 2.5 });
+            }, 4000);
+        }, 800);
+    </script>
+</body>
+</html>
